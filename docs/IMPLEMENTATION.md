@@ -67,31 +67,15 @@ Root identity was verified (`Uid: 0 0 0 0`) and `SSH_CONNECTION` was present. Ro
 
 Non-fatal messages observed included an SSH key-exchange compatibility warning and `wtmp_write: problem writing /dev/null/wtmp: Not a directory`; neither prevented login.
 
-## 7. SSH/Telnet prompt distinction
-
-A backup of `/etc/profile` was made. The following block was appended:
-
-```sh
-# Set a distinct prompt for SSH and Telnet sessions
-if [ -n "$SSH_CONNECTION" ]; then
-    PS1='SSH> '
-else
-    PS1='TELNET> '
-fi
-export PS1
-```
-
-New SSH sessions showed `SSH>` and Telnet sessions showed `TELNET>`.
-
-## 8. Reboot test
+## 7. Reboot test
 
 After reboot, the user reported that both root SSH and the existing Telnet access connected successfully. This verifies persistence on this device/configuration only.
 
-## 9. File transfer
+## 8. File transfer
 
 SCP/SFTP were not enabled. The expected SFTP server path and `scp` command were absent. A simple text transfer using an SSH session and `cat` was tested and its checksum matched. Do not assume general-purpose SFTP/SCP is available.
 
-## 10. Left untouched
+## 9. Left untouched
 
 - `/scripts/service.sh` and the Telnet watchdog/recovery mechanism
 - Vendor FTP startup files
