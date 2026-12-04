@@ -34,9 +34,8 @@ Community research notes for enabling LAN-only root SSH on the JioFiber JCOW411,
 5. Made the script executable. The existing `/etc/init.d/rcS` script runner executes scripts in `/scripts`; `rcS` itself did not need modification.
 6. Verified root login over SSH.
 7. Rebooted and checked SSH and Telnet access.
-8. Added distinct login prompts: `SSH>` for SSH and `TELNET>` for Telnet.
 
-See [Implementation](docs/IMPLEMENTATION.md), [Command Reference](docs/COMMAND-REFERENCE.md), and [Security Notes](docs/SECURITY-NOTES.md).
+See [Implementation](docs/IMPLEMENTATION.md), and [Security Notes](docs/SECURITY-NOTES.md).
 
 ## Connect
 
