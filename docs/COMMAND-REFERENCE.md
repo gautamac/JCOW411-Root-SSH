@@ -97,14 +97,3 @@ echo "$SSH_CONNECTION"
 grep -n -A5 -B1 'distinct prompt' /etc/profile
 ```
 
-## Git — publish the documentation
-
-```sh
-git add README.md docs/ SECURITY.md .gitignore
-git status
-git diff --cached
-git commit -m "Document working JCOW411 root SSH setup"
-git push -u origin main
-```
-
-Before committing, inspect the staged files. Do not add private keys, passwords, router backups, configuration dumps, or logs containing secrets.
