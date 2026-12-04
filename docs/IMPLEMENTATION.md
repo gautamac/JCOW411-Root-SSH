@@ -85,7 +85,18 @@ The script was made executable:
 chmod 755 /scripts/ssh.sh
 ```
 
-The existing boot script runner executes scripts from `/scripts`. `/etc/init.d/rcS` was not edited.
+The `/scripts` runner was already present because `/etc/init.d/rcS` had been edited earlier as part of the permanent-Telnet-access work. The SSH setup reused that existing runner; it did not create the boot mechanism from scratch. The relevant block in the supplied edited `rcS` is:
+
+```sh
+for i in /scripts/*.sh; do
+    if [ -x "$i" ]; then
+        echo "Executing custom script: $i"
+        "$i" &
+    fi
+done
+```
+
+At boot, this loop launches executable shell scripts from `/scripts` in the background. `/scripts/ssh.sh` is therefore started because it was placed in that directory and made executable with `chmod 755`. The SSH persistence described here depends on the earlier permanent-Telnet setup and its `rcS` modification. It must not be presented as working automatically on an untouched stock firmware image.
 
 ## Multi-call invocation
 
@@ -94,6 +105,20 @@ The deployed executable is a multi-call binary. The startup script invokes its `
 ```sh
 /data/dropbearmulti dropbear -r /data/dropbear_ed25519_host_key \
   -p 192.168.29.1:22 -P /data/dropbear.pid
+```
+
+## Shell prompt change
+
+This block was added to `/etc/profile`:
+
+```sh
+# Set a distinct prompt for SSH and Telnet sessions
+if [ -n "$SSH_CONNECTION" ]; then
+    PS1='SSH> '
+else
+    PS1='TELNET> '
+fi
+export PS1
 ```
 
 ## Connection and verification
@@ -119,7 +144,11 @@ Recorded successful results:
 - SSH remained accessible after reboot.
 - Existing Telnet recovery remained accessible after reboot.
 
-## Existing components left untouched
+## Earlier prerequisite and existing components
+
+The permanent-Telnet-access work came first and included the custom `/etc/init.d/rcS` runner shown above. The SSH setup depends on it. The SSH-specific work did not need to add another boot hook.
+
+The following components were left untouched during the SSH-specific work:
 
 - `/scripts/service.sh`
 - Telnet watchdog and recovery startup
