@@ -28,8 +28,6 @@ The earlier root-access research used this community repository:
 
 - **JF-ROUTER:** https://github.com/Naitik1208/JF-ROUTER
 
-That repository is the root-access reference. The Dropbear binary, SSH firewall rule, persistent startup script, and prompt customisation described here were subsequently configured on the JCOW411.
-
 ## 3. Dropbear download source — exact package
 
 The working Dropbear build was obtained from **BitFab's prebuilt static Dropbear builds**:
@@ -179,26 +177,7 @@ The recorded successful checks were:
 
 The reboot test is important: it confirmed that the SSH startup arrangement persisted through the pre-existing `/etc/init.d/rcS` custom runner, and that the existing Telnet recovery path had not been broken.
 
-## 9. Distinct SSH and Telnet prompts
-
-The following block was added to `/etc/profile`:
-
-```sh
-# Set a distinct prompt for SSH and Telnet sessions
-if [ -n "$SSH_CONNECTION" ]; then
-    PS1='SSH> '
-else
-    PS1='TELNET> '
-fi
-export PS1
-```
-
-The resulting prompts were verified as:
-
-- SSH session: `SSH>`
-- Telnet session: `TELNET>`
-
-## 10. Useful checks for the deployed setup
+## 9. Useful checks for the deployed setup
 
 Run these from the router shell:
 
@@ -231,7 +210,7 @@ echo "$SSH_CONNECTION"
 
 These are checks for the documented implementation, not a claim that every possible diagnostic or alternative setup was tested.
 
-## 11. Boot persistence prerequisite: earlier permanent-Telnet modification
+## 10. Boot persistence prerequisite: earlier permanent-Telnet modification
 
 The SSH startup arrangement has an important prerequisite that must not be omitted when reproducing this setup: **permanent Telnet access and its startup-runner modification were established first**. During that earlier work, `/etc/init.d/rcS` was edited to run executable shell scripts stored in `/scripts`. The later SSH work simply placed `/scripts/ssh.sh` in that directory and made it executable.
 
@@ -256,7 +235,7 @@ This loop runs at boot. It checks each `/scripts/*.sh` file for its executable b
 
 The complete `rcS` file contains other vendor boot logic and historical edits. This repository records the relevant runner block and its dependency; it is not a replacement `rcS` file. Preserve a device-specific backup before any future boot-script changes.
 
-## 12. Components deliberately left unchanged
+## 11. Components deliberately left unchanged
 
 The following were not modified as part of this SSH implementation:
 
@@ -270,7 +249,7 @@ The following were not modified as part of this SSH implementation:
 
 No firmware replacement or flash operation was part of this SSH setup.
 
-## 13. Security notes
+## 12. Security notes
 
 - The firewall rule is limited to the configured LAN subnet and `bdg2` interface.
 - Do not expose TCP port 22 to the public Internet.
