@@ -28,6 +28,8 @@ The earlier root-access research used this community repository:
 
 - **JF-ROUTER:** https://github.com/Naitik1208/JF-ROUTER
 
+That repository is the root-access reference. The Dropbear binary, SSH firewall rule, persistent startup script, and prompt customisation described here were subsequently configured on the JCOW411.
+
 ## 3. Dropbear download source — exact package
 
 The working Dropbear build was obtained from **BitFab's prebuilt static Dropbear builds**:
@@ -85,7 +87,7 @@ The working setup consisted of these changes:
 3. Added a LAN-only TCP port 22 allow rule to the `fwInBypass` firewall chain.
 4. Created `/scripts/ssh.sh` to add the firewall rule if missing and start Dropbear if it was not already running.
 5. Made `/scripts/ssh.sh` executable.
-6. Used the router's existing startup runner for scripts in `/scripts`; `/etc/init.d/rcS` was not edited.
+6. Relied on a custom `/etc/init.d/rcS` startup-runner block that had already been added during the earlier permanent-Telnet-access work. That block executes executable `*.sh` files from `/scripts` at boot. The SSH setup reused this pre-existing change; it did not add the runner as a new SSH-specific change.
 7. Successfully logged in over SSH as root and verified the root identity.
 8. Rebooted the router and successfully reconnected over SSH.
 9. Confirmed that the existing Telnet recovery access also continued to work after reboot.
@@ -119,7 +121,7 @@ The script was made executable with:
 chmod 755 /scripts/ssh.sh
 ```
 
-The router's existing boot script runner executes scripts from `/scripts`. The implementation did **not** edit `/etc/init.d/rcS`.
+The `/scripts/ssh.sh` file does not make itself persistent. It runs at boot because `/etc/init.d/rcS` had already been edited during the earlier work to make Telnet access persistent. That earlier edit added a custom runner which scans `/scripts/*.sh` and executes each executable script in the background. The SSH setup reused that mechanism. Therefore, the documented SSH persistence depends on this pre-existing `rcS` modification and on the `/scripts` runner being present and active. A stock/unmodified firmware image should not be assumed to contain this runner.
 
 ### How the multi-call binary is invoked
 
@@ -175,9 +177,28 @@ The recorded successful checks were:
 - SSH remained available after a router reboot.
 - The pre-existing Telnet recovery access also remained available after reboot.
 
-The reboot test is important: it confirmed that the SSH startup arrangement persisted and that the existing recovery path had not been broken.
+The reboot test is important: it confirmed that the SSH startup arrangement persisted through the pre-existing `/etc/init.d/rcS` custom runner, and that the existing Telnet recovery path had not been broken.
 
-## 9. Useful checks for the deployed setup
+## 9. Distinct SSH and Telnet prompts
+
+The following block was added to `/etc/profile`:
+
+```sh
+# Set a distinct prompt for SSH and Telnet sessions
+if [ -n "$SSH_CONNECTION" ]; then
+    PS1='SSH> '
+else
+    PS1='TELNET> '
+fi
+export PS1
+```
+
+The resulting prompts were verified as:
+
+- SSH session: `SSH>`
+- Telnet session: `TELNET>`
+
+## 10. Useful checks for the deployed setup
 
 Run these from the router shell:
 
@@ -210,7 +231,32 @@ echo "$SSH_CONNECTION"
 
 These are checks for the documented implementation, not a claim that every possible diagnostic or alternative setup was tested.
 
-## 10. Components deliberately left unchanged
+## 11. Boot persistence prerequisite: earlier permanent-Telnet modification
+
+The SSH startup arrangement has an important prerequisite that must not be omitted when reproducing this setup: **permanent Telnet access and its startup-runner modification were established first**. During that earlier work, `/etc/init.d/rcS` was edited to run executable shell scripts stored in `/scripts`. The later SSH work simply placed `/scripts/ssh.sh` in that directory and made it executable.
+
+The relevant runner block in the supplied, edited `rcS` file is:
+
+```sh
+for i in /scripts/*.sh; do
+    if [ -x "$i" ]; then
+        echo "Executing custom script: $i"
+        "$i" &
+    fi
+done
+```
+
+This loop runs at boot. It checks each `/scripts/*.sh` file for its executable bit and launches it in the background. Consequently:
+
+- The `/etc/init.d/rcS` edit predates the SSH installation; it was made for the earlier permanent-Telnet setup.
+- `/scripts/ssh.sh` is picked up by that runner because it is executable (`chmod 755`).
+- The SSH setup is **not a standalone, stock-firmware procedure**. It depends on the previously established persistent-Telnet/startup-runner foundation.
+- On a router without that `rcS` runner, placing `/scripts/ssh.sh` in `/scripts` alone will not make SSH start automatically after reboot.
+- Do not replace or remove the existing runner casually: it is part of the router's established Telnet recovery and SSH boot arrangement.
+
+The complete `rcS` file contains other vendor boot logic and historical edits. This repository records the relevant runner block and its dependency; it is not a replacement `rcS` file. Preserve a device-specific backup before any future boot-script changes.
+
+## 12. Components deliberately left unchanged
 
 The following were not modified as part of this SSH implementation:
 
@@ -224,7 +270,7 @@ The following were not modified as part of this SSH implementation:
 
 No firmware replacement or flash operation was part of this SSH setup.
 
-## 11. Security notes
+## 13. Security notes
 
 - The firewall rule is limited to the configured LAN subnet and `bdg2` interface.
 - Do not expose TCP port 22 to the public Internet.
@@ -235,7 +281,7 @@ No firmware replacement or flash operation was part of this SSH setup.
 
 See [SECURITY.md](SECURITY.md) and [docs/SECURITY-NOTES.md](docs/SECURITY-NOTES.md) for the repository's security notes.
 
-## 12. Repository layout
+## 13. Repository layout
 
 ```text
 .
@@ -244,5 +290,6 @@ See [SECURITY.md](SECURITY.md) and [docs/SECURITY-NOTES.md](docs/SECURITY-NOTES.
 ├── .gitignore
 └── docs/
     ├── IMPLEMENTATION.md
+    ├── COMMAND-REFERENCE.md
     └── SECURITY-NOTES.md
 ```
