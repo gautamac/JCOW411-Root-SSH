@@ -1,4 +1,4 @@
-## Original root-access reference
+## Root-access reference
 
 The initial root-access research/guide followed for this project was:
 
