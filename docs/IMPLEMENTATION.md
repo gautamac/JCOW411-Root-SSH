@@ -96,20 +96,6 @@ The deployed executable is a multi-call binary. The startup script invokes its `
   -p 192.168.29.1:22 -P /data/dropbear.pid
 ```
 
-## Shell prompt change
-
-This block was added to `/etc/profile`:
-
-```sh
-# Set a distinct prompt for SSH and Telnet sessions
-if [ -n "$SSH_CONNECTION" ]; then
-    PS1='SSH> '
-else
-    PS1='TELNET> '
-fi
-export PS1
-```
-
 ## Connection and verification
 
 From the LAN PC:
