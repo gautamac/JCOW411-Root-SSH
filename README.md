@@ -1,3 +1,9 @@
+## Original root-access reference
+
+The initial root-access research/guide followed for this project was:
+
+- **JF-ROUTER** — [Naitik1208/JF-ROUTER](https://github.com/Naitik1208/JF-ROUTER)
+-
 # JioFiber JCOW411 — Persistent Root SSH Access
 
 Community research notes for enabling LAN-only root SSH on the JioFiber JCOW411, firmware 2.21. This is not an official Jio project.
