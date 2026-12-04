@@ -1,3 +1,7 @@
+**DISCLAIMER — USE AT YOUR OWN RISK**
+
+> The procedures and files in this repository are provided for educational and informational purposes only. I tested them on my own JioFiber JCOW411 device, and they may not work—or may cause unexpected behavior, data loss, loss of access, device malfunction, or permanent damage—when used on other devices or firmware versions. You are solely responsible for deciding whether to use these instructions and for any consequences. Make your own backups, verify that you own or are authorized to modify the device, and proceed only if you understand the risks. I accept no responsibility or liability for damage, loss, or other issues arising from the use or misuse of this material. **By proceeding, you do so entirely at your own risk.**
+
 # JioFiber JCOW411 — Persistent Root SSH Access
 
 This repository documents the **Dropbear SSH server actually deployed and verified** on a JioFiber JCOW411 router running firmware 2.21. It focuses on the working configuration: the binary source, deployed file, startup script, firewall access, login verification, and reboot persistence.
