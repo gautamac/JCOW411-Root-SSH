@@ -1,43 +1,69 @@
-# Implementation record
+# Implemented Configuration
 
-## 1. Device baseline
+This document records the SSH configuration deployed and verified on the JioFiber JCOW411. It describes the working implementation only.
 
-Work was performed on a JioFiber JCOW411, firmware baseline `ARCNTF1_JCOW411_R2.21` (2.21), hardware revision V01. Recorded platform details: ARMv7, Linux 4.1.52, Broadcom BCM6878-family (exact SoC marking should be independently confirmed).
+## Device and software
 
-A working root Telnet shell already existed and was retained as the recovery channel.
+| Item | Recorded value |
+|---|---|
+| Router | JioFiber JCOW411 |
+| Firmware | `ARCNTF1_JCOW411_R2.21` (2.21) |
+| Hardware revision | V01 |
+| CPU architecture | ARMv7 |
+| Linux kernel | 4.1.52 |
+| Dropbear | v2020.81 static ARM multi-call |
+| Deployed binary | `/data/dropbearmulti` |
+| Binary SHA-256 | `6e76f91ad0ee28757e3f220335a6ba48e270b9062adaf0084e4f3ab59c2ce916` |
 
-## 2. Dropbear binary
+## Dropbear download source
 
-A static ARM Dropbear multi-call binary v2020.81 was placed at `/data/dropbearmulti`, executable mode `755`.
+The working Dropbear build came from BitFab's prebuilt static builds:
 
-Recorded SHA-256:
+- Download directory: https://bitfab.org/dropbear-static-builds/
+- v2020.81 ARM static archive: `dropbear-v2020.81-arm-none-linux-gnueabi-static.tgz`
+- Direct archive URL: https://bitfab.org/dropbear-static-builds/dropbear-v2020.81-arm-none-linux-gnueabi-static.tgz
+- Build target: `arm-none-linux-gnueabi`
+- Build type: statically linked
+- Upstream Dropbear project: https://github.com/mkj/dropbear
 
-```text
-6e76f91ad0ee28757e3f220335a6ba48e270b9062adaf0084e4f3ab59c2ce916
+The historical local download record names the saved archive `dropbear-arm-eabi.tgz` and records `dropbearmulti` and `dropbearmulti.SHA256SUM` inside it. The exact historical download command and the exact binary transfer command from the PC to the router were not retained.
+
+An equivalent Linux PC download command is:
+
+```sh
+wget -O dropbear-v2020.81-arm-none-linux-gnueabi-static.tgz \
+  https://bitfab.org/dropbear-static-builds/dropbear-v2020.81-arm-none-linux-gnueabi-static.tgz
 ```
 
-This is the hash of the binary used in this setup, not a claim that it is an official vendor package.
+The archive was unpacked to obtain the multi-call executable, which was deployed on the router as `/data/dropbearmulti`.
 
-## 3. Host key
+The recorded SHA-256 above is for the deployed router binary, not the compressed archive. The archive checksum was not preserved.
 
-An Ed25519 host key was stored at `/data/dropbear_ed25519_host_key`. The private key must remain on the router and must never be committed to GitHub.
+## Host key
 
-## 4. Firewall
+The Ed25519 host key is stored on the router at:
 
-The rule inserted into the existing `fwInBypass` chain was:
+```text
+/data/dropbear_ed25519_host_key
+```
+
+The private key is not included in this repository.
+
+## Firewall
+
+The SSH allow rule was:
 
 ```sh
 iptables -I fwInBypass 3 -i bdg2 -s 192.168.29.0/24 -p tcp --dport 22 -j ACCEPT
 ```
 
-It allows SSH only from the LAN subnet when traffic arrives through `bdg2`.
+The equivalent rule was verified in the `fwInBypass` chain.
 
-## 5. Persistent startup script
-
-The executable `/scripts/ssh.sh` contained:
+## Startup script: `/scripts/ssh.sh`
 
 ```sh
 #!/bin/sh
+
 IPT="/pfrm2.0/bin/iptables"
 DROPBEAR="/data/dropbearmulti"
 KEY="/data/dropbear_ed25519_host_key"
@@ -53,32 +79,64 @@ if ! ps w | grep '[d]ropbearmulti dropbear' >/dev/null 2>&1; then
 fi
 ```
 
-The existing `/etc/init.d/rcS` boot script runner already ran executable scripts in `/scripts`, so it was not modified. The script restores the LAN firewall rule if absent and starts Dropbear if the process is not detected.
+The script was made executable:
 
-## 6. Login verification
+```sh
+chmod 755 /scripts/ssh.sh
+```
 
-From the LAN, the PC connected using:
+The existing boot script runner executes scripts from `/scripts`. `/etc/init.d/rcS` was not edited.
+
+## Multi-call invocation
+
+The deployed executable is a multi-call binary. The startup script invokes its `dropbear` applet:
+
+```sh
+/data/dropbearmulti dropbear -r /data/dropbear_ed25519_host_key \
+  -p 192.168.29.1:22 -P /data/dropbear.pid
+```
+
+## Shell prompt change
+
+This block was added to `/etc/profile`:
+
+```sh
+# Set a distinct prompt for SSH and Telnet sessions
+if [ -n "$SSH_CONNECTION" ]; then
+    PS1='SSH> '
+else
+    PS1='TELNET> '
+fi
+export PS1
+```
+
+## Connection and verification
+
+From the LAN PC:
 
 ```sh
 ssh root@192.168.29.1
 ```
 
-Root identity was verified (`Uid: 0 0 0 0`) and `SSH_CONNECTION` was present. Root password authentication worked. Do not publish the actual password or password hash.
+Inside the SSH session:
 
-Non-fatal messages observed included an SSH key-exchange compatibility warning and `wtmp_write: problem writing /dev/null/wtmp: Not a directory`; neither prevented login.
+```sh
+id
+echo "$SSH_CONNECTION"
+```
 
-## 7. Reboot test
+Recorded successful results:
 
-After reboot, the user reported that both root SSH and the existing Telnet access connected successfully. This verifies persistence on this device/configuration only.
+- Root UID `0` was confirmed.
+- The SSH connection environment variable was present.
+- Root SSH login succeeded.
+- SSH remained accessible after reboot.
+- Existing Telnet recovery remained accessible after reboot.
 
-## 8. File transfer
+## Existing components left untouched
 
-SCP/SFTP were not enabled. The expected SFTP server path and `scp` command were absent. A simple text transfer using an SSH session and `cat` was tested and its checksum matched. Do not assume general-purpose SFTP/SCP is available.
-
-## 9. Left untouched
-
-- `/scripts/service.sh` and the Telnet watchdog/recovery mechanism
-- Vendor FTP startup files
-- TR-069/ACS startup and keepalive scripts
-- Firmware flashing and post-upgrade scripts
-- NAND, MTD and UBI partitions
+- `/scripts/service.sh`
+- Telnet watchdog and recovery startup
+- TR-069/ACS startup and configuration
+- Firmware update scripts
+- NAND, MTD, and UBI partitions
